@@ -1,5 +1,4 @@
 import { load } from 'cheerio';
-import { FetchError } from 'ofetch';
 
 import { config } from '@/config';
 import CaptchaError from '@/errors/types/captcha';
@@ -8,7 +7,7 @@ import type { Route } from '@/types';
 import ofetch from '@/utils/ofetch';
 import { getPlaywrightPage } from '@/utils/playwright';
 
-import { baseUrl, browserResourceTypes, toBrowserCookies } from './utils';
+import { baseUrl, browserResourceTypes, isBlockedRequest, toBrowserCookies } from './utils';
 
 const rankSelector = '.nex_recon_lists';
 
@@ -48,8 +47,7 @@ async function fetchPortal(url: string) {
             },
         });
     } catch (error) {
-        // Cloudflare answers non-browser clients with a challenge page.
-        if (!(error instanceof FetchError) || (error.status !== 403 && error.status !== 429)) {
+        if (!isBlockedRequest(error)) {
             throw error;
         }
     }
@@ -106,7 +104,7 @@ async function handler(ctx) {
             const $item = $(item);
             const title = $item.find('h5').text();
             const link = $item.find('a').attr('href');
-            const description = $item.find('img').prop('outerHTML') ?? '';
+            const description = $item.find('img').prop('outerHTML');
 
             if (!title || !link) {
                 return;
