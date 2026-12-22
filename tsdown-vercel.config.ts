@@ -11,5 +11,9 @@ export default defineConfig({
     // copy: [{ from: 'lib/assets', to: 'dist' }],
     deps: {
         onlyBundle: false,
+        // Vercel's runtime disables `require(esm)`, and `sanitize-html` (CommonJS) requires the
+        // ESM-only `htmlparser2`. Bundle them, along with htmlparser2's own dependencies (so its
+        // older `entities` is used instead of the root one), into the ESM output.
+        alwaysBundle: (id, importer) => id === 'sanitize-html' || id === 'htmlparser2' || (Boolean(importer) && /[/\\]htmlparser2[/\\]/.test(importer)),
     },
 });
